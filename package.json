@@ -1,0 +1,35 @@
+{
+	"author": "efiand",
+	"dependencies": {
+		"node-html-parser": "7.0.1",
+		"posthtml-render": "3.0.0"
+	},
+	"description": "Pure function and posthtml plugin for linting a bem markup.",
+	"devDependencies": {
+		"@biomejs/biome": "2.1.3",
+		"@fastify/pre-commit": "2.2.0",
+		"@types/node": "24.1.0",
+		"typescript": "5.9.2"
+	},
+	"keywords": [
+		"bem",
+		"bem linter",
+		"html",
+		"markup"
+	],
+	"main": "index.js",
+	"name": "posthtml-bem-linter",
+	"pre-commit": "lint",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/efiand/posthtml-bem-linter.git"
+	},
+	"scripts": {
+		"lint": "npm run type-check && biome check",
+		"lint-format": "npm run type-check && biome check --write",
+		"type-check": "tsc -p ./jsconfig.json",
+		"upgrade": "node ./tools/upgrade.js"
+	},
+	"type": "module",
+	"version": "0.1.7"
+}
