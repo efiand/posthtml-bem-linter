@@ -18,6 +18,7 @@
 		"markup"
 	],
 	"main": "index.js",
+	"types": "index.d.ts",
 	"name": "posthtml-bem-linter",
 	"pre-commit": "lint",
 	"repository": {
@@ -31,5 +32,5 @@
 		"upgrade": "node ./tools/upgrade.js"
 	},
 	"type": "module",
-	"version": "0.1.7"
+	"version": "0.1.8"
 }

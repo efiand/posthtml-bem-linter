@@ -8,13 +8,8 @@
 		"moduleResolution": "nodenext",
 		"noEmit": true,
 		"noImplicitAny": true,
-		"paths": {
-			"#!/*": ["./public/js/*"],
-			"#server/*": ["./server/*"]
-		},
 		"resolveJsonModule": true,
 		"strict": true,
 		"target": "es2022"
-	},
-	"exclude": ["coverage"]
+	}
 }

@@ -33,9 +33,11 @@ let countBemWarning = 0;
 /** @type {(options?: { getSourceName?: (filename: string) => string}) => PosthtmlBemLinter} */
 export function getPosthtmlBemLinter({ getSourceName } = {}) {
 	return async (tree) => {
+		const treeName = Array.isArray(tree) ? tree[0]?.options?.from : tree?.options?.from;
+
 		lintBem({
 			content: render.render(tree),
-			name: getSourceName?.(tree.options.from) || tree.options.from,
+			name: getSourceName?.(treeName || "") || treeName || "unknown",
 		});
 
 		return tree;
@@ -50,7 +52,6 @@ export function getPosthtmlBemLinter({ getSourceName } = {}) {
 export function lintBem({ content, log = console.error, name }) {
 	const htmlThree = htmlParser.parse(content);
 
-	// @ts-expect-error
 	const ast = convertHtmlToAst(htmlThree);
 	const warningCount = countBemWarning;
 
