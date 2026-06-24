@@ -1,7 +1,6 @@
 {
 	"compilerOptions": {
 		"allowJs": true,
-		"baseUrl": "./",
 		"checkJs": true,
 		"lib": ["DOM", "ES2022"],
 		"module": "nodenext",
@@ -9,7 +8,11 @@
 		"noEmit": true,
 		"noImplicitAny": true,
 		"resolveJsonModule": true,
+		"skipLibCheck": true,
 		"strict": true,
-		"target": "es2022"
-	}
+		"target": "es2022",
+		"types": ["node"]
+	},
+	"exclude": ["node_modules"],
+	"include": ["**/*.js", "types/index.d.ts"]
 }
