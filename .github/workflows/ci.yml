@@ -1,68 +1,71 @@
-name: posthtml-bem-linter CI
+name: CI
 
+# Пакет самодостаточен: обе зависимости тянутся из registry, поэтому на чистом раннере
+# `pnpm install --frozen-lockfile` не требует соседних checkout. Шаг lint идёт после build:
+# `pnpm lint` — это `conventions lint` (ESLint, Markdownlint, Biome и typecheck одним проходом), и это же
+# единственный гейт CI: отдельного шага typecheck нет ни здесь, ни в mote-js, ни в code-sort. Порядок
+# выработан в site-platform — форматтер за мутирующими линтерами, `tsc` последним и только при чистом
+# линте (fail-fast), — поэтому падение типа называется в логе шагом lint.
+# Шаги Pages идут только на push в `main`: `pnpm pages` собирает `site/` (исходник Jekyll), билд-джоб
+# кладёт `_site` в artifact, deploy-джоб публикует его в окружение `github-pages`. Коммиты с `[no-deploy]`
+# или `[WIP]` деплой пропускают.
 on:
   push:
-    branches:
-      - main
+    branches: [main]
   pull_request:
-    branches:
-      - main
-
-permissions:
-  contents: read
-  pages: write
-  id-token: write
-
-concurrency:
-  group: pages
-  cancel-in-progress: false
 
 jobs:
-  lint-test:
-    if: ${{ !contains(github.event.head_commit.message, '[skip') }}
+  build-test:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Set up Node.js
-        uses: actions/setup-node@v6
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6.1.1
         with:
-          node-version: '24'
-
-      - name: Install dependencies
-        run: npm ci
-
-      - name: Lint
-        run: npm run lint
-
-      - name: Test
-        run: npm test
-
-      - name: Build
-        run: npm run build
-
+          version: 12
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      # `.nvmrc` — проекция пина из `@mote-js/conventions`, которую накатывает `prepare`. Шаг зовёт ту же
+      # команду явно и сверяет рабочее дерево с checkout: diff — это устаревший пин в коммите, по которому
+      # `setup-node` выше уже поставил Node. Файл и компмитится потому, что CI читает его до install,
+      # где единственно и доступен генератор.
+      - name: Assert the committed .nvmrc matches the shipped pin
+        run: |
+          pnpm exec conventions setup-nvmrc
+          git diff --exit-code -- .nvmrc
+      - run: pnpm build
+      - run: pnpm lint
+      - run: pnpm test
+      - name: Build GitHub Pages source
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        run: pnpm pages
       - name: Setup Pages
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/configure-pages@v6
-
       - name: Build Jekyll site
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/jekyll-build-pages@v1
         with:
           destination: _site
-          source: dist
-
+          source: site
       - name: Upload Pages artifact
-        if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' }}
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: actions/upload-pages-artifact@v5
         with:
           path: _site
 
-  deploy:
-    needs: lint-test
-    if: ${{ github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[no-deploy]') && !contains(github.event.head_commit.message, '[WIP]') }}
+  deploy-pages:
+    needs: build-test
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main' && !contains(github.event.head_commit.message, '[no-deploy]') && !contains(github.event.head_commit.message, '[WIP]')
     runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      pages: write
+    concurrency:
+      cancel-in-progress: true
+      group: pages-deploy
     environment:
       name: github-pages
       url: ${{ steps.deployment.outputs.page_url }}
